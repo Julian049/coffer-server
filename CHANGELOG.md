@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Spring Boot 4.1.2 -> 4.2.0 and Maven 3.10.0 -> 3.10.2 (Dependabot).
+- springdoc stays on 3.2.0: 3.2.1 brings swagger-core 3, which breaks the contract validator used by the tests; Dependabot ignores it until the validator moves to swagger-core 3.
+
 ## [2.5.0] - 2026-11-25
 
 ### Added
