@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The PO's real email bodies (roadmap-v2.0 D3, 2026-10-26), with personal data kept as sent. */
+/** Each provider's email bodies in the shape they are sent, with invented names, keys, account digits and amounts. */
 class ReceiptParsersTest {
 
     // The order Spring gives them through @Order
@@ -19,37 +19,37 @@ class ReceiptParsersTest {
     @Test
     void aBancolombiaPaymentIsAnExpenseOfThatProduct() {
         ParsedReceipt r = PARSERS.parse("""
-                Bancolombia: Pagaste $146,350.29 a Banco Caja Social S A Comerc desde tu producto 2309 el 26/10/2026 21:33:20. \
+                Bancolombia: Pagaste $98,120.45 a Banco Demo S A Comerc desde tu producto 4471 el 26/10/2026 21:33:20. \
                 ¿Dudas? Llamanos al 6045109095. Estamos cerca
                 """).orElseThrow();
-        assertThat(r).isEqualTo(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("146350.2900"),
-                Instant.parse("2026-10-27T02:33:20Z"), "Banco Caja Social S A Comerc", "2309"));
+        assertThat(r).isEqualTo(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("98120.4500"),
+                Instant.parse("2026-10-27T02:33:20Z"), "Banco Demo S A Comerc", "4471"));
     }
 
     @Test
     void aBancolombiaTransferReceivedIsAnIncomeFromTheSender() {
         ParsedReceipt r = PARSERS.parse("""
-                Bancolombia: Julian, recibiste una transferencia de JORGE ANDRES GONZALEZ DIAZ por $3,000.00 en tu cuenta *2309 \
+                Bancolombia: Ana, recibiste una transferencia de CARLOS RUIZ MORA por $3,000.00 en tu cuenta *4471 \
                 conectada a la llave xx  el 26/10/26 a las 12:53. Con llaves es de una y gratis. Dudas al 018000912345.
                 """).orElseThrow();
         assertThat(r).isEqualTo(new ParsedReceipt("BANCOLOMBIA", "INCOME", new BigDecimal("3000.0000"),
-                Instant.parse("2026-10-26T17:53:00Z"), "JORGE ANDRES GONZALEZ DIAZ", "2309"));
+                Instant.parse("2026-10-26T17:53:00Z"), "CARLOS RUIZ MORA", "4471"));
     }
 
     @Test
     void aBancolombiaCardPurchaseIsAnExpenseAtThatMerchant() {
-        // As MailListener leaves the HTML-only email (2026-10-28), entities still in
+        // As MailListener leaves the HTML-only email, entities still in
         String direct = """
-                ¡Listo! Todo sali&oacute; bien con tus movimientos Bancolombia: Compraste COP24.900,00 en ALMACENES EXITO INVE \
-                con tu T.Cred *6858, el 28/10/2026 a las 09:02. Si tienes dudas, encuentranos aqui: 6045109095 o 018000931987.
+                ¡Listo! Todo sali&oacute; bien con tus movimientos Bancolombia: Compraste COP24.900,00 en ALMACENES DEMO INVE \
+                con tu T.Cred *8812, el 28/10/2026 a las 09:02. Si tienes dudas, encuentranos aqui: 6045109095 o 018000931987.
                 """;
         ParsedReceipt expected = new ParsedReceipt("BANCOLOMBIA_TC", "EXPENSE", new BigDecimal("24900.0000"),
-                Instant.parse("2026-10-28T14:02:00Z"), "ALMACENES EXITO INVE", "6858");
+                Instant.parse("2026-10-28T14:02:00Z"), "ALMACENES DEMO INVE", "8812");
         assertThat(PARSERS.parse(direct)).contains(expected);
         // The same email forwarded from Gmail
         assertThat(PARSERS.parse("""
                 [image: yellow-icon] ¡Listo! Todo salió bien con tus movimientos Bancolombia: Compraste COP24.900,00 en \
-                ALMACENES EXITO INVE con tu T.Cred *6858, el 28/10/2026 a las 09:02. Si tienes dudas, encuentranos aqui: \
+                ALMACENES DEMO INVE con tu T.Cred *8812, el 28/10/2026 a las 09:02. Si tienes dudas, encuentranos aqui: \
                 6045109095 <(604)%20510-9095> o 018000931987.
                 """)).contains(expected);
     }
@@ -57,7 +57,7 @@ class ReceiptParsersTest {
     @Test
     void aRappiCardPurchaseReadsItsLabelledLines() {
         ParsedReceipt r = PARSERS.parse("""
-                ¡Hola, JULIAN DAVID BOCANEGRA SEGURA!
+                ¡Hola, ANA PEREZ!
                 Realizaste una compra con tu RappiCard.
 
                 Detalle de tu transacción:
@@ -68,40 +68,52 @@ class ReceiptParsersTest {
 
                 Método de pago
 
-                *5378
+                *3320
 
                 No. de autorización
 
-                994394
+                100200
 
                 Comercio
 
-                Tiendas D1
+                Tienda Demo
 
                 Fecha de la transacción
 
                 2026-10-26 19:16:04
                 """).orElseThrow();
         assertThat(r).isEqualTo(new ParsedReceipt("RAPPICARD", "EXPENSE", new BigDecimal("22980.0000"),
-                Instant.parse("2026-10-27T00:16:04Z"), "Tiendas D1", "5378"));
-        // The PO's second example came without the greeting
-        assertThat(PARSERS.parse("Detalle de tu transacción:\n\nMonto\n\n$16.300\n\nMétodo de pago\n\n*5378\n\n"
-                + "No. de autorización\n\n669292\n\nComercio\n\nRAPPI\n\nFecha de la transacción\n\n2026-10-24 21:18:36\n"))
+                Instant.parse("2026-10-27T00:16:04Z"), "Tienda Demo", "3320"));
+        // Some come without the greeting
+        assertThat(PARSERS.parse("Detalle de tu transacción:\n\nMonto\n\n$16.300\n\nMétodo de pago\n\n*3320\n\n"
+                + "No. de autorización\n\n300400\n\nComercio\n\nRAPPI\n\nFecha de la transacción\n\n2026-10-24 21:18:36\n"))
                 .get().extracting(ParsedReceipt::amount, ParsedReceipt::merchant)
                 .containsExactly(new BigDecimal("16300.0000"), "RAPPI");
     }
 
     @Test
     void aBancolombiaTransferSentThroughAKeyIsAnExpenseToThatPerson() {
-        assertThat(PARSERS.parse("Bancolombia: JULIAN, transferiste $1,000,000.00 la llave @rp1077143003 desde tu cuenta *2309 "
-                + "a Julian David Bocanegra Segura el 29/10/26 a las 10:36. Con Bre-b es de una y gratis. Dudas al 018000912345."))
-                .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("1000000.0000"),
-                        Instant.parse("2026-10-29T15:36:00Z"), "Julian David Bocanegra Segura", "2309"));
+        assertThat(PARSERS.parse("Bancolombia: ANA, transferiste $250,000.00 la llave @demo123 desde tu cuenta *4471 "
+                + "a Ana Maria Perez Gomez el 29/10/26 a las 10:36. Con Bre-b es de una y gratis. Dudas al 018000912345."))
+                .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("250000.0000"),
+                        Instant.parse("2026-10-29T15:36:00Z"), "Ana Maria Perez Gomez", "4471"));
+    }
+
+    @Test
+    void aBancolombiaTransferToAKeyNamesWhoGotItWhetherTheKeyIsAnAliasOrAPhone() {
+        assertThat(PARSERS.parse("Bancolombia: ANA, transferiste $10,000.00 a la llave @demo654 desde tu cuenta *4471 a "
+                + "CARLOS ANDRES el 28/11/26 a las 12:12. Con Bre-b es de una y gratis. Dudas al 018000912345."))
+                .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("10000.0000"),
+                        Instant.parse("2026-11-28T17:12:00Z"), "CARLOS ANDRES", "4471"));
+        assertThat(PARSERS.parse("Bancolombia: ANA, transferiste $1,300.00 a la llave 3000000000 desde tu cuenta *4471 a "
+                + "LUIS FERNANDO DIAZ ROJAS el 26/11/26 a las 11:07. Con Bre-b es de una y gratis. Dudas al 018000912345."))
+                .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("1300.0000"),
+                        Instant.parse("2026-11-26T16:07:00Z"), "LUIS FERNANDO DIAZ ROJAS", "4471"));
     }
 
     @Test
     void aBancolombiaPseTransferIsAnExpenseAtTheBiller() {
-        // #140: «desde producto» and a date without «el»; the double space before «desde» is as Bancolombia sends it
+        // «desde producto» and a date without «el»; the double space before «desde» is as Bancolombia sends it
         assertThat(PARSERS.parse("Bancolombia: Transferiste $48,250.00 por Boton Bancolombia a EMPRESA DE ACUEDUCTO DEMO SA  "
                 + "desde producto *4471. 05/11/2026 08:07:45 ¿Dudas? 018000931987."))
                 .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("48250.0000"),
@@ -110,41 +122,82 @@ class ReceiptParsersTest {
 
     @Test
     void aBancolombiaQrPaymentIsAnExpenseToTheKey() {
-        // #140: no merchant in the mail, so the key stands in for it
+        // No merchant in the mail, so the key stands in for it; the payer's name before «pagaste» may be the full one
         assertThat(PARSERS.parse("Bancolombia: ANA PEREZ pagaste $27,800.00 por codigo QR desde tu cuenta *4471 a la llave "
                 + "0099112233 el 09/11/2026 a las 22:15. Con codigo QR es facil y de una. Dudas al 018000912345."))
                 .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("27800.0000"),
                         Instant.parse("2026-11-10T03:15:00Z"), "0099112233", "4471"));
+        assertThat(PARSERS.parse("Bancolombia: ANA MARIA PEREZ GOMEZ pagaste $170,000.00 por codigo QR desde tu cuenta *4471 a la "
+                + "llave 0011223344 el 27/11/2026 a las 13:52. Con codigo QR es facil y de una. Dudas al 018000912345."))
+                .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("170000.0000"),
+                        Instant.parse("2026-11-27T18:52:00Z"), "0011223344", "4471"));
     }
 
     @Test
     void aBancolombiaTransferToAnAccountAndAPayrollPaymentAreRead() {
-        assertThat(PARSERS.parse("Bancolombia: Transferiste $6,600.00 desde tu cuenta *2309 a la cuenta *3203104051 el 29/10/26 "
+        assertThat(PARSERS.parse("Bancolombia: Transferiste $6,600.00 desde tu cuenta *4471 a la cuenta *1000200030 el 29/10/26 "
                 + "a las 11:50. ¿Dudas? Llamanos al 018000931987."))
                 .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("6600.0000"),
-                        Instant.parse("2026-10-29T16:50:00Z"), "cuenta *3203104051", "2309"));
-        assertThat(PARSERS.parse("Bancolombia: Recibiste un pago de Nomina de ALMACENES EXITO por $425,264.00 en tu cuenta de "
+                        Instant.parse("2026-10-29T16:50:00Z"), "cuenta *1000200030", "4471"));
+        assertThat(PARSERS.parse("Bancolombia: Recibiste un pago de Nomina de EMPRESA DEMO por $400,000.00 en tu cuenta de "
                 + "Ahorros el 29/10/2026 a las 12:46. Si tienes dudas, llamanos al 018000931987."))
-                .contains(new ParsedReceipt("BANCOLOMBIA", "INCOME", new BigDecimal("425264.0000"),
-                        Instant.parse("2026-10-29T17:46:00Z"), "Nomina de ALMACENES EXITO", null));
+                .contains(new ParsedReceipt("BANCOLOMBIA", "INCOME", new BigDecimal("400000.0000"),
+                        Instant.parse("2026-10-29T17:46:00Z"), "Nomina de EMPRESA DEMO", null));
+    }
+
+    @Test
+    void aBancolombiaTransferToAnAccountWithoutCentsIsRead() {
+        assertThat(PARSERS.parse("Bancolombia: Transferiste $30,000 desde tu cuenta *4471 a la cuenta *40000500060 el 27/11/2026 "
+                + "a las 22:21. ¿Dudas? Llamanos al 018000931987. Estamos cerca."))
+                .contains(new ParsedReceipt("BANCOLOMBIA", "EXPENSE", new BigDecimal("30000.0000"),
+                        Instant.parse("2026-11-28T03:21:00Z"), "cuenta *40000500060", "4471"));
+    }
+
+    @Test
+    void everyBancolombiaAlertIsReadFromItsHtmlOnlyEmail() throws Exception {
+        // The alert sits in one cell after the «¡Listo!» heading; the rest of the email is tips and contact numbers
+        String[][] cases = {
+            {"Bancolombia: ANA, transferiste $10,000.00 a la llave @demo654 desde tu cuenta *4471 a CARLOS ANDRES el 28/11/26 a las "
+                + "12:12. Con Bre-b es de una y gratis. Dudas al 018000912345.", "EXPENSE", "10000", "CARLOS ANDRES"},
+            {"Bancolombia: Recibiste un pago de Nomina de EMPRESA DEMO por $512,000.00 en tu cuenta de Ahorros el 27/11/2026 a las "
+                + "12:19. Si tienes dudas, llamanos al 018000931987. A tu lado siempre.", "INCOME", "512000", "Nomina de EMPRESA DEMO"},
+            {"Bancolombia: ANA MARIA PEREZ GOMEZ pagaste $170,000.00 por codigo QR desde tu cuenta *4471 a la llave 0011223344 el "
+                + "27/11/2026 a las 13:52. Con codigo QR es facil y de una.", "EXPENSE", "170000", "0011223344"},
+            {"Bancolombia: Ana, recibiste una transferencia de CARLOS RUIZ MORA por $3,250.00 en tu cuenta *4471 conectada a la llave "
+                + "3000000000 el 27/11/26 a las 21:33. Con llaves es de una y gratis.", "INCOME", "3250", "CARLOS RUIZ MORA"},
+            {"Bancolombia: Transferiste $30,000 desde tu cuenta *4471 a la cuenta *40000500060 el 27/11/2026 a las 22:21. ¿Dudas? "
+                + "Llamanos al 018000931987.", "EXPENSE", "30000", "cuenta *40000500060"},
+        };
+        for (String[] c : cases) {
+            MimeBodyPart html = new MimeBodyPart();
+            html.setContent("<html><head><style>.blue_text { font-size: 13px; }</style></head><body><table><tbody>"
+                    + "<tr><td>&iexcl;Listo!</td></tr><tr><td>Todo sali&oacute; bien con tus movimientos</td></tr>"
+                    + "<tr><td align='left' valign='top'><b style='font-weight: normal;'>" + c[0] + "</b> <br> </td></tr>"
+                    + "<tr><td>Verifica que la persona a quien le transfieras plata s&iacute; la reciba.</td></tr>"
+                    + "<tr><td>&iquest;Tienes dudas? Ll&aacute;manos y las resolvemos.</td></tr></tbody></table></body></html>", "text/html");
+            html.setHeader("Content-Type", "text/html; charset=utf-8");
+            assertThat(PARSERS.parse(MailListener.text(html))).as(c[0])
+                    .get().extracting(ParsedReceipt::type, r -> r.amount().stripTrailingZeros().toPlainString(), ParsedReceipt::merchant)
+                    .containsExactly(c[1], c[2], c[3]);
+        }
     }
 
     @Test
     void moneyReceivedInRappiCuentaIsAnIncomeFromThatBank() {
-        assertThat(PARSERS.parse("¡Hola, Julian David!\n¡Recibiste una transferencia de dinero directamente en tu RappiCuenta! "
-                + "Esta transferencia se realizó a través de tus llaves.\nAquí los detalles:\nMonto recibido\n$1.000.000\nBanco\nBancolombia\n"
-                + "Nro. de transacción\n3876759\nFecha de la transacción\n29 de octubre de 2026\nHora de la transacción\n10:36 am\n"))
-                .contains(new ParsedReceipt("RAPPICUENTA", "INCOME", new BigDecimal("1000000.0000"),
+        assertThat(PARSERS.parse("¡Hola, Ana!\n¡Recibiste una transferencia de dinero directamente en tu RappiCuenta! "
+                + "Esta transferencia se realizó a través de tus llaves.\nAquí los detalles:\nMonto recibido\n$250.000\nBanco\nBancolombia\n"
+                + "Nro. de transacción\n1234567\nFecha de la transacción\n29 de octubre de 2026\nHora de la transacción\n10:36 am\n"))
+                .contains(new ParsedReceipt("RAPPICUENTA", "INCOME", new BigDecimal("250000.0000"),
                         Instant.parse("2026-10-29T15:36:00Z"), "Bancolombia", null));
     }
 
     @Test
     void moneyReceivedInRappiCuentaForwardedByHandKeepsItsRowsApartWithDashes() {
-        // 2.3.3: the PO's forward of 2026-11-03 (plain text of Gmail), the rows separated by lines of dashes
+        // Gmail's plain text of a hand forward separates the rows with lines of dashes
         assertThat(PARSERS.parse("---------- Forwarded message ---------\nDe: RappiPay <noreply@rappipay.co>\nSubject: Tu dinero ya está disponible.\n"
-                + "¡Hola, Julian David!\n¡Recibiste una transferencia de dinero directamente en tu RappiCuenta! Esta transferencia se realizó "
+                + "¡Hola, Ana!\n¡Recibiste una transferencia de dinero directamente en tu RappiCuenta! Esta transferencia se realizó "
                 + "a través de tus llaves.\nAquí los detalles:\nMonto recibido\n$100.000\n------------------------------\nBanco\nBancolombia\n"
-                + "------------------------------\nNro. de transacción\n3978141\n------------------------------\nFecha de la transacción\n"
+                + "------------------------------\nNro. de transacción\n7654321\n------------------------------\nFecha de la transacción\n"
                 + "03 de noviembre de 2026\n------------------------------\nHora de la transacción\n10:11 pm\n¿Necesitas ayuda?"))
                 .contains(new ParsedReceipt("RAPPICUENTA", "INCOME", new BigDecimal("100000.0000"),
                         Instant.parse("2026-11-04T03:11:00Z"), "Bancolombia", null));
@@ -154,41 +207,41 @@ class ReceiptParsersTest {
     void anHtmlRappiCardEmailKeepsItsLabelsAfterTheEntitiesAreDecoded() throws Exception {
         MimeBodyPart html = new MimeBodyPart();
         html.setContent("<style>td { color: red; }</style><div>Realizaste una compra con tu RappiCard.</div><div>Detalle de tu "
-                + "transacci&oacute;n:</div><div>Monto</div><div>$14.300</div><div>M&eacute;todo de pago</div><div>*5378</div>"
-                + "<div>No. de autorizaci&oacute;n</div><div>248555</div><div>Comercio</div><div>KFC</div>"
+                + "transacci&oacute;n:</div><div>Monto</div><div>$14.300</div><div>M&eacute;todo de pago</div><div>*3320</div>"
+                + "<div>No. de autorizaci&oacute;n</div><div>500600</div><div>Comercio</div><div>KFC</div>"
                 + "<div>Fecha de la transacci&oacute;n</div><div>2026-10-28 13:00:35</div>", "text/html");
         html.setHeader("Content-Type", "text/html; charset=utf-8");
         assertThat(PARSERS.parse(MailListener.text(html)))
                 .get().extracting(ParsedReceipt::amount, ParsedReceipt::merchant, ParsedReceipt::lastDigits)
-                .containsExactly(new BigDecimal("14300.0000"), "KFC", "5378");
+                .containsExactly(new BigDecimal("14300.0000"), "KFC", "3320");
     }
 
     @Test
-    void aBancolombiaCreditCardPurchaseOfNovemberIsItsOwnProvider() {
-        // 2.3 acceptance: T.Cred → BANCOLOMBIA_TC; «desde tu producto» stays the account (aBancolombiaPaymentIsAnExpenseOfThatProduct)
-        assertThat(PARSERS.parse("Bancolombia: Compraste $2.979,00 en RAPPI COLOMBIA con tu T.Cred *6858, el 01/11/2026 a las 15:01."))
+    void aBancolombiaCreditCardPurchaseIsItsOwnProvider() {
+        // T.Cred → BANCOLOMBIA_TC; «desde tu producto» stays the account (aBancolombiaPaymentIsAnExpenseOfThatProduct)
+        assertThat(PARSERS.parse("Bancolombia: Compraste $2.979,00 en RAPPI COLOMBIA con tu T.Cred *8812, el 01/11/2026 a las 15:01."))
                 .contains(new ParsedReceipt("BANCOLOMBIA_TC", "EXPENSE", new BigDecimal("2979.0000"),
-                        Instant.parse("2026-11-01T20:01:00Z"), "RAPPI COLOMBIA", "6858"));
+                        Instant.parse("2026-11-01T20:01:00Z"), "RAPPI COLOMBIA", "8812"));
     }
 
     @Test
     void anUberReceiptIsAnExpenseOfThePaymentTimeAndCard() {
-        // The PO's trip of 2026-11-02, anonymized: only the lines the reader needs; the header's 10:05 AM is the request time
+        // Only the lines the reader needs; the header's 10:05 AM is the request time
         String body = "Nov 2, 2026\n10:05\u202fAM\nThanks for riding, Ana\n\nTotal COP\u00a04,917\n\nTrip fare COP 4,917\n\nPayments\n\n"
-                + "Mastercard \u2022\u2022\u2022\u20229533 (Nu CC) COP\u00a04,917\n11/2/26 10:24\u202fAM\n\nWant to switch your payment method?";
+                + "Mastercard \u2022\u2022\u2022\u20227741 (Demo CC) COP\u00a04,917\n11/2/26 10:24\u202fAM\n\nWant to switch your payment method?";
         assertThat(PARSERS.parse(body)).contains(new ParsedReceipt("UBER", "EXPENSE", new BigDecimal("4917.0000"),
-                Instant.parse("2026-11-02T15:24:00Z"), "Uber", "9533"));
+                Instant.parse("2026-11-02T15:24:00Z"), "Uber", "7741"));
         assertThat(PARSERS.parse(body.replace("10:24\u202fAM", "1:24 PM"))).get().extracting(ParsedReceipt::occurredAt)
                 .isEqualTo(Instant.parse("2026-11-02T18:24:00Z"));
     }
 
     @Test
     void anHtmlOnlyUberReceiptWithTheTotalInSeparateCellsIsRead() {
-        // The PO's trip of 2026-11-11 (#134): the HTML cells leave a line break between «Total» and «COP»
-        String body = "Thanks for riding, Ana\nTotal\n COP 11,954\n\n Trip fare COP 11,516\n Payments\n"
-                + "Mastercard ••••9533 (Nu CC)\n COP 11,954 \n\n \n\n 11/11/26 1:45 PM\n Want to switch";
+        // The HTML cells leave a line break between «Total» and «COP»
+        String body = "Thanks for riding, Ana\nTotal\n COP 11,954\n\n Trip fare COP 11,516\n Payments\n"
+                + "Mastercard ••••7741 (Demo CC)\n COP 11,954 \n\n \n\n 11/11/26 1:45 PM\n Want to switch";
         assertThat(PARSERS.parse(body)).contains(new ParsedReceipt("UBER", "EXPENSE", new BigDecimal("11954.0000"),
-                Instant.parse("2026-11-11T18:45:00Z"), "Uber", "9533"));
+                Instant.parse("2026-11-11T18:45:00Z"), "Uber", "7741"));
     }
 
     @Test
@@ -198,6 +251,7 @@ class ReceiptParsersTest {
         assertThat(ReceiptParsers.amount("50.000,00")).isEqualByComparingTo("50000");
         assertThat(ReceiptParsers.amount("1.250.000")).isEqualByComparingTo("1250000");
         assertThat(ReceiptParsers.amount("3,000.00.")).isEqualByComparingTo("3000");
+        assertThat(ReceiptParsers.amount("30,000")).isEqualByComparingTo("30000");
     }
 
     @Test
@@ -207,9 +261,9 @@ class ReceiptParsersTest {
 
     @Test
     void theUserCodeAndGmailsConfirmationAreRead() {
-        assertThat(ReceiptParsers.userCode(List.of("julian@gmail.com", "cofferapp1+ab12cd34@gmail.com"))).contains("ab12cd34");
+        assertThat(ReceiptParsers.userCode(List.of("someone@gmail.com", "cofferapp1+ab12cd34@gmail.com"))).contains("ab12cd34");
         assertThat(ReceiptParsers.forwardingCode("Gmail Team <forwarding-noreply@google.com>",
-                "(#123456789) Gmail Forwarding Confirmation - Receive Mail from julian@gmail.com")).contains("123456789");
+                "(#123456789) Gmail Forwarding Confirmation - Receive Mail from someone@gmail.com")).contains("123456789");
         assertThat(ReceiptParsers.forwardingCode("alguien@gmail.com", "(#123456789) algo")).isEmpty();
     }
 }

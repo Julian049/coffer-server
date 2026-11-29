@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * The {@link ReceiptReader}s, one per provider, written from the PO's real emails; no AI (ADR-0014), plus what they share. A text
+ * The {@link ReceiptReader}s, one per provider, written from each provider's emails; no AI (ADR-0014), plus what they share. A text
  * no reader knows is empty: the message stays FAILED with its body for a week, so a new reader can be written from it.
  */
 @Component
