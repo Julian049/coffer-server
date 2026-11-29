@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Bancolombia sends every alert from one address with one subject, so the body tells the two providers apart: a purchase with
- * «T.Cred» is {@code BANCOLOMBIA_TC}, anything else the account, {@code BANCOLOMBIA} (roadmap-v2.3 §2).
+ * «T.Cred» is {@code BANCOLOMBIA_TC}, anything else the account, {@code BANCOLOMBIA} (ADR-0014).
  */
 @Component
 @Order(1)
@@ -24,27 +24,27 @@ public class BancolombiaReader implements ReceiptReader {
     static final String CREDIT_CARD = "BANCOLOMBIA_TC";
     private static final String DATE_TIME = "(\\d{2}/\\d{2}/\\d{2,4}) (?:a las )?(\\d{1,2}:\\d{2}(?::\\d{2})?)";
 
-    // «NOMBRE pagaste $19,400.00 por codigo QR desde tu cuenta *2309 a la llave 0077602829 el 12/11/2026 a las 20:51» (no merchant)
+    // «NOMBRE pagaste $19,400.00 por codigo QR desde tu cuenta *4471 a la llave 0099112233 el 12/11/2026 a las 20:51» (no merchant)
     private static final Pattern QR = Pattern.compile(
             "[Pp]agaste " + MONEY + " por c[oó]digo QR desde tu cuenta \\*?(\\d{4}) a la llave (.+?) el " + DATE_TIME);
-    // «Transferiste $60,990.00 por Boton Bancolombia a GAS NATURAL SA desde producto *2309. 17/11/2026 13:31:10» (PSE, no «el»)
+    // «Transferiste $60,990.00 por Boton Bancolombia a EMPRESA DEMO SA desde producto *4471. 17/11/2026 13:31:10» (PSE, no «el»)
     private static final Pattern PSE = Pattern.compile(
             "[Tt]ransferiste " + MONEY + " por Bot[oó]n Bancolombia a (.+?) desde producto \\*?(\\d{4})\\.? " + DATE_TIME);
-    // «Pagaste $146,350.29 a Banco Caja Social S A Comerc desde tu producto 2309 el 26/10/2026 21:33:20»
+    // «Pagaste $146,350.29 a Banco Demo S A Comerc desde tu producto 4471 el 26/10/2026 21:33:20»
     private static final Pattern PAID = Pattern.compile("Pagaste " + MONEY + " a (.+?) desde tu producto \\*?(\\d{4}) el " + DATE_TIME);
-    // «recibiste una transferencia de JORGE ... por $3,000.00 en tu cuenta *2309 conectada a la llave xx el 26/10/26 a las 12:53»
+    // «recibiste una transferencia de CARLOS ... por $3,000.00 en tu cuenta *4471 conectada a la llave xx el 26/10/26 a las 12:53»
     private static final Pattern RECEIVED = Pattern.compile(
             "recibiste una transferencia de (.+?) por " + MONEY + " en tu cuenta \\*?(\\d{4}).*? el " + DATE_TIME, Pattern.DOTALL);
-    // «Compraste COP24.900,00 en ALMACENES EXITO INVE con tu T.Cred *6858, el 28/10/2026 a las 09:02»
+    // «Compraste COP24.900,00 en ALMACENES DEMO INVE con tu T.Cred *8812, el 28/10/2026 a las 09:02»
     private static final Pattern BOUGHT = Pattern.compile(
             "Compraste (?:COP|\\$)\\s?([0-9][0-9.,]*) en (.+?) con tu ([^*]{1,20})\\*(\\d{4}),? el " + DATE_TIME);
-    // «transferiste $1,000,000.00 la llave @rp123 desde tu cuenta *2309 Julian ... el 29/10/26 a las 10:36»
+    // «transferiste $1,000,000.00 la llave @demo123 desde tu cuenta *4471 a Ana ... el 29/10/26 a las 10:36»
     private static final Pattern SENT = Pattern.compile(
             "[Tt]ransferiste " + MONEY + " (?:a la llave |la llave |a )?(.+?) desde tu cuenta \\*?(\\d{4})(?: (?:a )?(.+?))? el " + DATE_TIME);
-    // «Transferiste $6,600.00 desde tu cuenta *2309 a la cuenta *3203104051 el 29/10/26 a las 11:50»
+    // «Transferiste $6,600.00 desde tu cuenta *4471 a la cuenta *1000200030 el 29/10/26 a las 11:50»
     private static final Pattern SENT_ACCOUNT = Pattern.compile(
             "[Tt]ransferiste " + MONEY + " desde tu cuenta \\*?(\\d{4}) a (?:la )?(cuenta \\*?\\d+) el " + DATE_TIME);
-    // «Recibiste un pago de Nomina de ALMACENES EXITO por $425,264.00 en tu cuenta de Ahorros el 29/10/2026 a las 12:46» (no digits)
+    // «Recibiste un pago de Nomina de EMPRESA DEMO por $400,000.00 en tu cuenta de Ahorros el 29/10/2026 a las 12:46» (no digits)
     private static final Pattern PAYMENT = Pattern.compile("Recibiste un pago de (.+?) por " + MONEY + " en tu cuenta de \\w+ el " + DATE_TIME);
 
     @Override

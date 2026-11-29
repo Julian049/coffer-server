@@ -20,7 +20,7 @@ info:
     Fuentes de verdad relacionadas: `docs/03-design/data-model.md` (esquema) y
     `docs/03-design/detailed-design.md` §6.6 (interfaces).
   contact:
-    name: Julian David Bocanegra Segura
+    name: Coffer
     url: https://github.com/Julian049
   license:
     name: Privado
@@ -61,9 +61,9 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/RegisterRequest' }
             example:
-              displayName: Julian Bocanegra
-              email: julian@correo.com
-              username: julianb
+              displayName: Ana Pérez
+              email: ana@correo.com
+              username: anap
               password: '********'
               deviceId: 6f1d2c9a-0c4e-4f7b-9c1e-1a2b3c4d5e6f
       responses:
