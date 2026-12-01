@@ -17,7 +17,8 @@ import org.springframework.stereotype.Component;
 /**
  * Money received in RappiCuenta (noreply@rappipay.co): «Monto recibido $1.000.000 Banco Bancolombia Nro. de transacción 3876759
  * Fecha de la transacción 29 de octubre de 2026 Hora de la transacción 10:36 am». It brings no digits, so only a mail rule gives
- * it an account (2.3-02). Before {@link RappiCardReader}, whose emails look alike.
+ * it an account (2.3-02). Before {@link RappiCardReader}, whose emails look alike. Also the monthly interest summary («Rentabilidad
+ * de Diciembre $30.525,15»): an income dated by its arrival, so its {@code occurredAt} is null.
  */
 @Component
 @Order(2)
@@ -29,6 +30,7 @@ public class RappiCuentaReader implements ReceiptReader {
     private static final Pattern DATE = Pattern.compile(
             "Fecha de la transacci[óo]n\\s+(\\d{1,2}) de ([a-záéíóú]+) de (\\d{4})\\s+Hora de la transacci[óo]n\\s+(\\d{1,2}:\\d{2})\\s*([ap])\\.?\\s?m",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern INTEREST = Pattern.compile("Rentabilidad de ([a-záéíóú]+)\\s+" + MONEY, Pattern.CASE_INSENSITIVE);
     private static final List<String> MONTHS = List.of("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
             "septiembre", "octubre", "noviembre", "diciembre");
 
@@ -36,6 +38,10 @@ public class RappiCuentaReader implements ReceiptReader {
     public Optional<ParsedReceipt> read(String text) {
         // A mail forwarded by hand separates the rows with «------», which would sit between the labels and the values
         String flat = text.replaceAll("-{3,}", " ").replaceAll("\\s+", " ");
+        Matcher interest = INTEREST.matcher(flat);
+        if (flat.toLowerCase().contains("rappipay") && interest.find() && MONTHS.contains(interest.group(1).toLowerCase())) {
+            return Optional.of(new ParsedReceipt(SOURCE, "INCOME", amount(interest.group(2)), null, "Rentabilidad RappiCuenta", null));
+        }
         Matcher amount = AMOUNT.matcher(flat);
         Matcher date = DATE.matcher(flat);
         int month = date.find() ? MONTHS.indexOf(date.group(2).toLowerCase()) : -1;

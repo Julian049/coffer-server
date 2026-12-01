@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- RappiCuenta's monthly interest summary («Resumen de remuneración») is read as an income draft dated by the day the email arrives (#150).
+
 ### Changed
 - Mail reader tests use invented data and cover more Bancolombia alerts: transfers to a key that is an alias or a phone, QR payments with the full payer name, account transfers without cents, and every alert read from its HTML-only email.
 - Neutral wording in comments, the PR template and the contract's examples.

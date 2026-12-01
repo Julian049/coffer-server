@@ -70,7 +70,7 @@ public class InboundMessageService {
         jdbc.update("""
                 INSERT INTO transaction_drafts (id, user_id, source, type, amount, occurred_at, merchant, last_digits, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                UUID.randomUUID(), user.get(), r.source(), r.type(), r.amount(), utc(r.occurredAt()), r.merchant(), r.lastDigits(), now, now);
+                UUID.randomUUID(), user.get(), r.source(), r.type(), r.amount(), utc(r.occurredAt() == null ? clock.instant() : r.occurredAt()), r.merchant(), r.lastDigits(), now, now);
         events.publishEvent(new DraftCreatedEvent(user.get()));
         return finish(id, user, Outcome.PARSED, null);
     }
