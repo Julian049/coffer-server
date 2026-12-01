@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 class MailFlowIT {
 
-    private static final String RECEIPT = "Bancolombia: Pagaste $146,350.29 a Banco Caja Social S A Comerc desde tu producto 2309 "
+    private static final String RECEIPT = "Bancolombia: Pagaste $98,120.45 a Banco Demo S A Comerc desde tu producto 4471 "
             + "el 26/10/2026 21:33:20. ¿Dudas? Llamanos al 6045109095. Estamos cerca";
 
     @Autowired
@@ -77,8 +77,8 @@ class MailFlowIT {
         List<JsonNode> drafts = pulled.get("changes").valueStream().filter(c -> c.get("entity").asText().equals("transactionDraft")).toList();
         assertThat(drafts).hasSize(1);
         JsonNode draft = drafts.getFirst();
-        assertThat(draft.get("data").get("amount").asText()).isEqualTo("146350.2900");
-        assertThat(draft.get("data").get("lastDigits").asText()).isEqualTo("2309");
+        assertThat(draft.get("data").get("amount").asText()).isEqualTo("98120.4500");
+        assertThat(draft.get("data").get("lastDigits").asText()).isEqualTo("4471");
 
         // Applied on the phone: it comes back deleted, and its data cannot be rewritten
         Map<String, Object> change = new java.util.LinkedHashMap<>();
@@ -92,10 +92,21 @@ class MailFlowIT {
                         .content(json.writeValueAsString(Map.of("deviceId", "device-0001", "changes", List.of(change)))))
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
         Map<String, Object> row = jdbc.queryForMap("SELECT amount, deleted_at FROM transaction_drafts WHERE id = ?::uuid", draft.get("id").asText());
-        assertThat(row.get("amount").toString()).isEqualTo("146350.2900");
+        assertThat(row.get("amount").toString()).isEqualTo("98120.4500");
         assertThat(row.get("deleted_at")).isNotNull();
         // The email's body is not kept once it was read (REQ-COR-09)
         assertThat(jdbc.queryForObject("SELECT body FROM inbound_messages WHERE message_id = ?", String.class, messageId)).isNull();
+    }
+
+    @Test
+    void aReceiptWithoutDateIsDatedByItsArrival() {
+        java.time.Instant before = java.time.Instant.now();
+        assertThat(inbound.receive("<" + UUID.randomUUID() + "@rappipay.co>", List.of(address), "noreply@rappipay.co", "Resumen",
+                "Rentabilidad de Marzo\n$12.345,67\nProducto de RappiPay Compañía de Financiamiento S.A."))
+                .isEqualTo(InboundMessageService.Outcome.PARSED);
+        java.time.Instant at = jdbc.queryForObject("SELECT occurred_at FROM transaction_drafts WHERE source = 'RAPPICUENTA' "
+                + "AND user_id = (SELECT id FROM users WHERE mail_code = ?)", java.time.OffsetDateTime.class, address.replaceAll(".*\\+(.*)@.*", "$1")).toInstant();
+        assertThat(at).isBetween(before.minusSeconds(1), java.time.Instant.now().plusSeconds(1));
     }
 
     @Test

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-01
+
+### Added
+- RappiCuenta's monthly interest summary («Resumen de remuneración») is read as an income draft dated by the day the email arrives (#150).
+
+### Changed
+- Mail reader tests use invented data and cover more Bancolombia alerts: transfers to a key that is an alias or a phone, QR payments with the full payer name, account transfers without cents, and every alert read from its HTML-only email.
+- Neutral wording in comments, the PR template and the contract's examples.
+- Spring Boot 4.1.2 -> 4.2.0 and Maven 3.10.0 -> 3.10.2 (Dependabot).
+- springdoc stays on 3.2.0: 3.2.1 brings swagger-core 3, which breaks the contract validator used by the tests; Dependabot ignores it until the validator moves to swagger-core 3.
+
 ## [2.5.0] - 2026-11-25
 
 ### Added
@@ -64,8 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - V17 adds `categories.color` (`#RRGGBB`, optional); it syncs both ways and a push without it keeps the stored color (REQ-CAT-05, 2.2).
-- Two more Bancolombia emails are read: «Transferiste … desde tu cuenta *2309 a la cuenta *3203104051» (an expense to that account) and «Recibiste un pago de Nomina de … en tu cuenta de Ahorros» (an income, without digits; pick the account in Revisar).
-- Two bank emails are read as drafts: a Bancolombia transfer sent through a key («transferiste $… la llave … desde tu cuenta *2309 …») is an expense to that person, and money received in RappiCuenta («Monto recibido») is an income from the bank that sent it (source `RAPPICARD`, no digits).
+- Two more Bancolombia emails are read: «Transferiste … desde tu cuenta *NNNN a la cuenta *NNNN» (an expense to that account) and «Recibiste un pago de Nomina de … en tu cuenta de Ahorros» (an income, without digits; pick the account in Revisar).
+- Two bank emails are read as drafts: a Bancolombia transfer sent through a key («transferiste $… la llave … desde tu cuenta *NNNN …») is an expense to that person, and money received in RappiCuenta («Monto recibido») is an income from the bank that sent it (source `RAPPICARD`, no digits).
 
 ### Fixed
 
@@ -76,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Bancolombia credit card purchase emails («Compraste COP24.900,00 en … con tu T.Cred *6858, el 28/10/2026 a las 09:02») become drafts; no reader knew them, so they ended FAILED
+- Bancolombia credit card purchase emails («Compraste COP… en … con tu T.Cred *NNNN, el … a las …») become drafts; no reader knew them, so they ended FAILED
 
 ## [2.1.0] - 2026-10-27
 
@@ -167,7 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `POST /api/v1/auth/google` (REQ-AUT-03, moved from S11 into 1.0.0 by the PO): `GoogleTokenVerifier` checks Google's signature (JWKS), issuer, audience = `GOOGLE_CLIENT_ID`, expiry and verified email; the user is found by Google subject, else linked by email, else created with a username taken from the email. Without `GOOGLE_CLIENT_ID` every token is refused
+- `POST /api/v1/auth/google` (REQ-AUT-03, moved from S11 into 1.0.0): `GoogleTokenVerifier` checks Google's signature (JWKS), issuer, audience = `GOOGLE_CLIENT_ID`, expiry and verified email; the user is found by Google subject, else linked by email, else created with a username taken from the email. Without `GOOGLE_CLIENT_ID` every token is refused
 
 ### Removed
 
