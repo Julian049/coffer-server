@@ -192,6 +192,18 @@ class ReceiptParsersTest {
     }
 
     @Test
+    void theRappiCuentaInterestSummaryIsAnIncomeDatedByArrival() throws Exception {
+        MimeBodyPart html = new MimeBodyPart();
+        html.setContent("<div>&iexcl;Hola, Luz!</div><div>Este es el resumen de la rentabilidad que ganaste este mes por ahorrar en tu cuenta:</div>"
+                + "<div>Aqu&iacute; los detalles:</div><table><tr><td>Rentabilidad de Marzo</td></tr><tr><td>$12.345,67</td></tr>"
+                + "<tr><td>Fecha de corte</td></tr><tr><td>01 de marzo de 2027</td></tr><tr><td>Intereses retenidos</td></tr>"
+                + "<tr><td>$12345.67</td></tr></table><div>Producto de RappiPay Compa&ntilde;&iacute;a de Financiamiento S.A.</div>", "text/html");
+        html.setHeader("Content-Type", "text/html; charset=utf-8");
+        assertThat(PARSERS.parse(MailListener.text(html)))
+                .contains(new ParsedReceipt("RAPPICUENTA", "INCOME", new BigDecimal("12345.6700"), null, "Rentabilidad RappiCuenta", null));
+    }
+
+    @Test
     void moneyReceivedInRappiCuentaForwardedByHandKeepsItsRowsApartWithDashes() {
         // Gmail's plain text of a hand forward separates the rows with lines of dashes
         assertThat(PARSERS.parse("---------- Forwarded message ---------\nDe: RappiPay <noreply@rappipay.co>\nSubject: Tu dinero ya está disponible.\n"

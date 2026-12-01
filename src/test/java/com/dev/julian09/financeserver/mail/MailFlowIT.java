@@ -99,6 +99,17 @@ class MailFlowIT {
     }
 
     @Test
+    void aReceiptWithoutDateIsDatedByItsArrival() {
+        java.time.Instant before = java.time.Instant.now();
+        assertThat(inbound.receive("<" + UUID.randomUUID() + "@rappipay.co>", List.of(address), "noreply@rappipay.co", "Resumen",
+                "Rentabilidad de Marzo\n$12.345,67\nProducto de RappiPay Compañía de Financiamiento S.A."))
+                .isEqualTo(InboundMessageService.Outcome.PARSED);
+        java.time.Instant at = jdbc.queryForObject("SELECT occurred_at FROM transaction_drafts WHERE source = 'RAPPICUENTA' "
+                + "AND user_id = (SELECT id FROM users WHERE mail_code = ?)", java.time.OffsetDateTime.class, address.replaceAll(".*\\+(.*)@.*", "$1")).toInstant();
+        assertThat(at).isBetween(before.minusSeconds(1), java.time.Instant.now().plusSeconds(1));
+    }
+
+    @Test
     void gmailsConfirmationShowsInTheProfileAndAnUnknownTextIsKeptToFixTheReader() throws Exception {
         inbound.receive("<" + UUID.randomUUID() + "@google.com>", List.of(address), "Gmail Team <forwarding-noreply@google.com>",
                 "(#987654321) Gmail Forwarding Confirmation - Receive Mail from yo@gmail.com", "Para confirmar…");
